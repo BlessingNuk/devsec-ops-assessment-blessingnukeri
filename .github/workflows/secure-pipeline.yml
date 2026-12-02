@@ -51,10 +51,9 @@ jobs:
 
       - name: Run security scan
         run: |
-          mkdir -p reports
           python3 scripts/security-scanner/security_scan.py \
             --path "application/${{ matrix.app }}" \
-            --format json > "reports/${{ matrix.app }}.json"
+            --format text
 
       - name: Upload scan report
         if: always()
