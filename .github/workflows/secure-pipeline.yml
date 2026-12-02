@@ -1,0 +1,64 @@
+name: DevSecOps Security Pipeline
+
+on:
+  push:
+    branches: [main, "candidate-assessment*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        working-directory: scripts/security-scanner
+        run: python3 -m unittest discover -s tests -v
+
+  security-scan:
+    name: Scan ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [country-flags-app-main, country-service-main]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - name: Install scanners
+        run: |
+          pip install semgrep
+          go install github.com/gitleaks/gitleaks/v8@latest
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+
+      - name: Run security scan
+        run: |
+          mkdir -p reports
+          python3 scripts/security-scanner/security_scan.py \
+            --path "application/${{ matrix.app }}" \
+            --format json > "reports/${{ matrix.app }}.json"
+
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-${{ matrix.app }}
+          path: reports/
+          if-no-files-found: ignore
