@@ -4,9 +4,9 @@ The workflow is `.github/workflows/secure-pipeline.yml`. It runs the security sc
 
 ## When it runs
 
-- On every push to `main` and to branches that start with `candidate-assessment`.
-- On every pull request.
-- On demand, from the Actions tab.
+- On every pull request to `main`. This is the quality gate: the pipeline must pass before the change is merged.
+- On every push to `main`, to check what was merged.
+- On demand, from the Actions tab. This works only once the workflow file exists on `main`.
 
 ## What it does
 
@@ -69,7 +69,7 @@ In the pipeline the script runs with `--format json`, and the output goes to `re
 | Report always saved | The upload step has `if: always()`, so the report exists even when the scan fails. |
 | No secrets in the report | The script removes the secret value from gitleaks findings. |
 | No telemetry | Semgrep runs with `--metrics=off`. |
-| Limited triggers | The workflow runs on `main`, `candidate-assessment*` and pull requests only, so a push to any other branch does not run it. |
+| Limited triggers | The workflow runs only on pull requests to `main` and on pushes to `main`. A push to any other branch does not run it. |
 | Scanner timeouts | Each scanner stops after 5 minutes. |
 
 ## Limits of this pipeline

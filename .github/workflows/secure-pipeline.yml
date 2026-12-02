@@ -2,8 +2,9 @@ name: DevSecOps Security Pipeline
 
 on:
   push:
-    branches: [main, "candidate-assessment*"]
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
