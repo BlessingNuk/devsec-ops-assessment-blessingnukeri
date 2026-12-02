@@ -48,7 +48,7 @@ The workflow is `.github/workflows/secure-pipeline.yml`. It runs the security sc
 | trivy | Known vulnerabilities in dependencies |
 | gitleaks | Hardcoded secrets |
 
-The pipeline calls one script, `security_scan.py`, which runs all three. See `scripts/security-scanner/README.md`.
+The pipeline calls one script, `security_scan.py`, which runs all three. See `docs/multi-scanner.md`.
 
 ## How the quality gate works
 

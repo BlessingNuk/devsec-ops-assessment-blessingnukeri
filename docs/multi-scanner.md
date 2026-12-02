@@ -1,12 +1,14 @@
-# Security scanner
+# Block 1: Security Automation – Multi-Scanner Orchestrator
 
-A script that runs three security scanners on a folder and gives one pass or fail result.
+## Objective
+
+A script that runs three security scanners on a folder and gives one pass or fail result. It provides a single entry point for running multiple security tools.
 
 | Scanner | What it checks |
 |---|---|
-| [semgrep](https://semgrep.dev) | Code flaws (SAST) |
-| [gitleaks](https://github.com/gitleaks/gitleaks) | Hardcoded secrets |
-| [trivy](https://trivy.dev) | Known vulnerabilities in dependencies |
+| [semgrep](https://semgrep.dev) | Provides static code analysis to identify insecure coding patterns and potential vulnerabilities. |
+| [gitleaks](https://github.com/gitleaks/gitleaks) | Focuses on detecting exposed credentials and secrets in source code and Git repositories. |
+| [trivy](https://trivy.dev) | Identifies vulnerabilities in application dependencies and other supported components. |
 
 ## Requirements
 
@@ -83,6 +85,6 @@ python3 -m unittest discover tests
 
 - **Any finding fails the scan.** There is no severity threshold and no warning level. The frontend always fails because it has known dependency vulnerabilities.
 - **Text format shows only the status.** Use `--format json` to see which scanner found what.
-- **Trivy can fail on a rate limit.** For Maven projects, trivy downloads metadata from Maven Central, which can answer `429 Too Many Requests`. The script reports this as a scan that did not finish. Wait for the limit to clear, or run the scan from a CI runner with a cached `~/.m2` folder.
+- **Trivy can fail on a rate limit.** For Maven projects, trivy downloads metadata from Maven Central, which can answer `429 Too Many Requests`. The script reports this as a scan that did not finish.
 - **Gitleaks scans current files only.** It runs with `--no-git`, so it does not look through git history.
 - **The script is named `security_scan.py`, not `security-scan.py`.** Python cannot import a name with a hyphen, and the tests import this file.

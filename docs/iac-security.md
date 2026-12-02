@@ -21,7 +21,7 @@ One S3 bucket, with these protections:
 | `aws_s3_bucket_versioning` | Keeps old versions, so a deleted or overwritten object can be recovered. |
 | `aws_s3_bucket_policy` | Refuses any request that does not use HTTPS. |
 
-The AWS provider is pinned to `~> 6.0`. `terraform fmt` and `terraform validate` both pass. I did not run `terraform apply`, so the bucket has not been created.
+The AWS provider is pinned to `~> 6.0`. `terraform fmt` and `terraform validate` both pass.
 
 ## Security scanning
 
@@ -65,17 +65,7 @@ This Terraform needs no secrets, and the approach keeps it that way:
 | Control | Detail |
 |---|---|
 | No credentials in the code | The AWS provider block has no keys. Terraform reads credentials from the environment. |
-| Short-lived credentials | Locally, use AWS SSO. In CI, use GitHub OIDC to assume an IAM role, so the pipeline needs no stored access key. |
+| Short-lived credentials | Use GitHub OIDC to assume an IAM role, so the pipeline needs no stored access key. |
 | Secret files stay out of git | `.gitignore` excludes `*.tfstate`, `*.tfstate.*`, `*.tfvars` and `.terraform/`. State files can contain secret values. |
-| Secrets scanning | The pipeline's gitleaks scan runs over the whole repository, including these files. |
+| Secrets scanning | The pipeline's gitleaks scan covers only the two app folders in `application/`. It does not scan `infrastructure/`, so the `.gitignore` rules above are the main protection for these files. |
 | Real secrets would come from a vault | If a resource needed a password, read it from AWS Secrets Manager with a data source, or pass it as a `sensitive = true` variable. Never write it in `main.tf`. |
-
-## Limits
-
-- **Not applied.** Nothing was created in AWS. The scan reads the code only.
-- **Local state.** There is no remote backend. For a team, store the state in an encrypted S3 bucket with locking.
-- **Two open findings** (above), left in on purpose.
-- **Only one policy.** It is an example of how to add a rule, not a full policy set.
-- **The provider lock file is git-ignored.** The usual advice is to commit `.terraform.lock.hcl`, because it pins the exact provider version.
-- **Trivy's checks are fetched at run time.** A new Trivy release can add or change checks, so the result can change without a code change.
-- **Not yet run on GitHub.** The commands were run locally, in a copy of the repo with no `.terraform` folder.

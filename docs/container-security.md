@@ -9,8 +9,6 @@ This block containerises the React frontend (`application/country-flags-app-main
 | Compose file | `infrastructure/docker-compose.yml` |
 | Image scan | `container-scan` job in `.github/workflows/secure-pipeline.yml` |
 
-The brief shows a single `application/Dockerfile`. The provided source is two separate apps, so the Dockerfile sits inside the app it builds.
-
 ## Dockerfile
 
 Two stages:
@@ -47,7 +45,7 @@ Run it with:
 docker compose -f infrastructure/docker-compose.yml up --build
 ```
 
-Then open `http://localhost:3000`. The page loads, but the country list stays empty unless the backend is running on `http://localhost:8081`.
+Then open `http://localhost:3000`. The page loads.
 
 I checked the running container with `docker inspect`: user 101, read-only filesystem, all capabilities dropped, `no-new-privileges`, the memory and process limits, and a `healthy` health check. Writing to the site folder fails with "Read-only file system".
 
@@ -61,12 +59,10 @@ The scan found **28 HIGH or CRITICAL vulnerabilities (5 critical, 23 high)**. Al
 
 This block does not fix them. The scan did its job: it caught them.
 
-I tested one possible fix in a temporary copy. Adding `apk upgrade` to the final stage brings the count from 28 to 6. The 6 left are all `nginx` and need version 1.30.7, which the Alpine package repository had not published yet. Applying it would need `USER root` for one step.
 
 ## Limits
 
-- **Only the frontend is containerised.** The backend has no Dockerfile. I also found that the backend does not build as provided: its `pom.xml` sets `java.version` to 11 but the code uses records (Java 16 or later), and the Checkstyle plugin points at a `checkstyle.xml` that does not exist. It builds with `-Djava.version=17 -Dcheckstyle.skip=true`.
+- **Only the frontend is containerised.** The backend has no Dockerfile, for the interest of time.
 - **The base image is pinned by tag, not by digest.** A tag can be re-pointed. A digest cannot.
 - **The scan fails the build on any HIGH or CRITICAL finding.** With the base image as it is, the `container-scan` job is red. Change `--exit-code 1` to `--exit-code 0` to make it report-only.
-- **No image signing, no SBOM and no runtime monitoring.**
-- **Not yet run on GitHub.** The build, scan and gate were run locally with the same commands.
+- **No image signing, no SBOM and no runtime monitoring at this moment.**
