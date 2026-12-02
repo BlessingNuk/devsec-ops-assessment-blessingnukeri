@@ -25,6 +25,11 @@ The workflow is `.github/workflows/secure-pipeline.yml`. It runs the security sc
               +-------------------------------+
                       |
               upload reports/image-frontend.json
+              +-------------------------------+
+              | Scan Terraform                |   trivy config + our own policy
+              +-------------------------------+
+                      |
+              upload reports/iac-terraform.json
 ```
 
 | Job | What it checks |
@@ -33,6 +38,7 @@ The workflow is `.github/workflows/secure-pipeline.yml`. It runs the security sc
 | Scan `country-flags-app-main` | Runs the scanner on the React frontend. |
 | Scan `country-service-main` | Runs the scanner on the Spring Boot backend. |
 | Scan frontend image | Builds the frontend image and scans it for HIGH and CRITICAL vulnerabilities. See `docs/container-security.md`. |
+| Scan Terraform | Scans `infrastructure/terraform` for misconfigurations and checks our own naming policy. Fails on MEDIUM or higher. See `docs/iac-security.md`. |
 
 ## Scanners
 

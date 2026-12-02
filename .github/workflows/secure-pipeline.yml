@@ -93,3 +93,37 @@ jobs:
           name: scan-image-frontend
           path: reports/
           if-no-files-found: ignore
+
+#For Block 4
+  iac-scan:
+    name: Scan Terraform
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+
+      # built-in checks plus our own policy in infrastructure/policies
+      - name: Save IaC report
+        run: |
+          mkdir -p reports
+          trivy config --severity LOW,MEDIUM,HIGH,CRITICAL \
+            --config-check infrastructure/policies --check-namespaces user \
+            --format json --output reports/iac-terraform.json infrastructure/terraform
+
+      # fails on MEDIUM or higher, so our MEDIUM naming policy blocks the build too
+      - name: Scan Terraform
+        run: |
+          trivy config --severity MEDIUM,HIGH,CRITICAL --exit-code 1 \
+            --config-check infrastructure/policies --check-namespaces user \
+            infrastructure/terraform
+
+      - name: Upload IaC report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-iac-terraform
+          path: reports/
+          if-no-files-found: ignore
