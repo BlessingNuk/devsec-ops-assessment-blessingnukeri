@@ -18,4 +18,4 @@ deny contains res if {
         sprintf("Bucket name '%s' does not start with 'devsecops-'.", [bucket.name.value]),
         bucket.name
     )
-}ls
+}
