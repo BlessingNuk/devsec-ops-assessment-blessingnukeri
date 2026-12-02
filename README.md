@@ -65,3 +65,7 @@ The `reports/` folder holds saved scan output. The pipeline also uploads a repor
 ## The pipeline is red on purpose
 
 The quality gate fails the build when a scan reports findings, and I did not fix the findings. The goal of these blocks is to show that the scanners catch them. The `Unit Tests` job passes. The scan jobs fail their gate. Each scan job uploads its report, so you can see what it found.
+
+## AI assistance
+
+I used OpenCode with Claude (Anthropic) as an assistant. I chose the blocks and the approach, wrote the first version of code, and made many edits myself, often to make the code simpler. The assistant reviewed my code and found bugs, wrote most of the documentation (the docs and this README). I reviewed and edited its output.
