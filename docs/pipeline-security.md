@@ -20,6 +20,11 @@ The workflow is `.github/workflows/secure-pipeline.yml`. It runs the security sc
               +-------------------------------+
                       |
               upload reports/<app>.json
+              +-------------------------------+
+              | Scan frontend image           |   builds the Dockerfile, scans it with trivy
+              +-------------------------------+
+                      |
+              upload reports/image-frontend.json
 ```
 
 | Job | What it checks |
@@ -27,6 +32,7 @@ The workflow is `.github/workflows/secure-pipeline.yml`. It runs the security sc
 | Unit Tests | Runs the 3 scanner tests in `scripts/security-scanner/tests`. |
 | Scan `country-flags-app-main` | Runs the scanner on the React frontend. |
 | Scan `country-service-main` | Runs the scanner on the Spring Boot backend. |
+| Scan frontend image | Builds the frontend image and scans it for HIGH and CRITICAL vulnerabilities. See `docs/container-security.md`. |
 
 ## Scanners
 
@@ -77,7 +83,7 @@ In the pipeline the script runs with `--format json`, and the output goes to `re
 This pipeline is a working baseline. It is not production-ready. These are the main gaps:
 
 - **No warning level.** Any finding fails the build, including a low-severity one. Both apps will fail until their vulnerable dependencies are updated.
-- **Scanner versions are not pinned.** The workflow installs the newest semgrep, gitleaks and trivy. A new release can change the result without a code change. The trivy install script is also fetched from the `main` branch.
+- **Semgrep and trivy versions are not pinned.** The workflow installs the newest of each. A new release can change the result without a code change. The trivy install script is also fetched from the `main` branch. Gitleaks is pinned to v8.30.1.
 - **No `permissions:` block.** The job token gets the repository default. Setting `permissions: contents: read` would limit it.
 - **Actions are pinned by tag** (`@v4`), not by commit SHA.
 - **The Maven rate limit may affect the backend scan.** Trivy downloads Maven metadata, and Maven Central can answer `429 Too Many Requests` to shared runner IPs. If that happens, the backend job fails with "scan did not finish".

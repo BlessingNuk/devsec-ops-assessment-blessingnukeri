@@ -1,0 +1,32 @@
+services:
+  frontend:
+    build:
+      context: ../application/country-flags-app-main
+      args:
+        REACT_APP_API_URL: http://localhost:8081
+    image: country-flags:secure
+    ports:
+      # the backend only allows CORS from http://localhost:3000
+      - "127.0.0.1:3000:8080"
+
+    # runtime hardening
+    user: "101:101"                    # never root
+    read_only: true                    # the container filesystem cannot be changed
+    tmpfs:
+      - /tmp                           # nginx needs one writable place, kept in memory
+    cap_drop:
+      - ALL                            # no Linux capabilities
+    security_opt:
+      - no-new-privileges:true         # a process cannot gain more rights
+
+    # resource limits, so one container cannot starve the host
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

@@ -51,14 +51,45 @@ jobs:
 
       - name: Run security scan
         run: |
+          mkdir -p reports
           python3 scripts/security-scanner/security_scan.py \
             --path "application/${{ matrix.app }}" \
-            --format text
+            --format json > "reports/${{ matrix.app }}.json"
 
       - name: Upload scan report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: scan-${{ matrix.app }}
+          path: reports/
+          if-no-files-found: ignore
+
+#For Block 3
+  container-scan:
+    name: Scan frontend image
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t country-flags:ci application/country-flags-app-main
+
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+
+      - name: Save image report
+        run: |
+          mkdir -p reports
+          trivy image --severity HIGH,CRITICAL --format json --output reports/image-frontend.json country-flags:ci
+
+      - name: Scan image
+        run: trivy image --severity HIGH,CRITICAL --exit-code 1 country-flags:ci
+
+      - name: Upload image report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-image-frontend
           path: reports/
           if-no-files-found: ignore
