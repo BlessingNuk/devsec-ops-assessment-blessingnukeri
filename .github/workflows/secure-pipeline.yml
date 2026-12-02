@@ -1,0 +1,129 @@
+name: DevSecOps Security Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        working-directory: scripts/security-scanner
+        run: python3 -m unittest discover -s tests -v
+
+  security-scan:
+    name: Scan ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [country-flags-app-main, country-service-main]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - name: Install scanners
+        run: |
+          pip install semgrep
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+
+      - name: Run security scan
+        run: |
+          mkdir -p reports
+          python3 scripts/security-scanner/security_scan.py \
+            --path "application/${{ matrix.app }}" \
+            --format json > "reports/${{ matrix.app }}.json"
+
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-${{ matrix.app }}
+          path: reports/
+          if-no-files-found: ignore
+
+#For Block 3
+  container-scan:
+    name: Scan frontend image
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t country-flags:ci application/country-flags-app-main
+
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+
+      - name: Save image report
+        run: |
+          mkdir -p reports
+          trivy image --severity HIGH,CRITICAL --format json --output reports/image-frontend.json country-flags:ci
+
+      - name: Scan image
+        run: trivy image --severity HIGH,CRITICAL --exit-code 1 country-flags:ci
+
+      - name: Upload image report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-image-frontend
+          path: reports/
+          if-no-files-found: ignore
+
+#For Block 4
+  iac-scan:
+    name: Scan Terraform
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+
+      # built-in checks plus our own policy in infrastructure/policies
+      - name: Save IaC report
+        run: |
+          mkdir -p reports
+          trivy config --severity LOW,MEDIUM,HIGH,CRITICAL \
+            --config-check infrastructure/policies --check-namespaces user \
+            --format json --output reports/iac-terraform.json infrastructure/terraform
+
+      # fails on MEDIUM or higher, so our MEDIUM naming policy blocks the build too
+      - name: Scan Terraform
+        run: |
+          trivy config --severity MEDIUM,HIGH,CRITICAL --exit-code 1 \
+            --config-check infrastructure/policies --check-namespaces user \
+            infrastructure/terraform
+
+      - name: Upload IaC report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-iac-terraform
+          path: reports/
+          if-no-files-found: ignore
