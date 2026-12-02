@@ -42,7 +42,7 @@ JSON format (shortened):
 ```json
 {
     "semgrep":  { "scanner": "semgrep",  "status": "completed", "findings": [], "errors": [] },
-    "trivy":    { "scanner": "trivy",    "status": "completed", "findings": [ ... 199 vulnerabilities ... ] },
+    "trivy":    { "scanner": "trivy",    "status": "completed", "findings": [ ... ] },
     "gitleaks": { "scanner": "gitleaks", "status": "completed", "findings": [] },
     "status": "FAIL"
 }
@@ -60,7 +60,7 @@ A pipeline can use the exit code to stop a build.
 
 ## Design decisions
 
-- **A scanner that does not finish counts as a failure.** If a tool is missing, exits with an error or returns bad output, the result is FAIL. A crashed scanner must never look like a clean scan. This includes a `--path` that does not exist.
+- **A scanner that does not finish counts as a failure.** If a tool is missing, times out (after 5 minutes), exits with an error or returns bad output, the result is FAIL. A crashed scanner must never look like a clean scan. This includes a `--path` that does not exist.
 - **The result never contains secret values.** The script removes the `Secret` and `Match` fields from gitleaks findings.
 - **One file per scanner.** To add a scanner, create `scanners/<name>_scanner.py` that returns `status` and `findings`, then add it to `scanners` in `run_scans` in `security_scan.py`.
 - **Semgrep runs with `--metrics=off`.** Semgrep does not send usage data.
@@ -81,7 +81,8 @@ python3 -m unittest discover tests
 
 ## Known limitations
 
-- **Any finding fails the scan.** There is no severity threshold yet. The frontend always fails because it has 199 known dependency vulnerabilities.
-- **Text format shows only the status.** Use `--format json` to see which scanner failed and why.
+- **Any finding fails the scan.** There is no severity threshold and no warning level. The frontend always fails because it has known dependency vulnerabilities.
+- **Text format shows only the status.** Use `--format json` to see which scanner found what.
 - **Trivy can fail on a rate limit.** For Maven projects, trivy downloads metadata from Maven Central, which can answer `429 Too Many Requests`. The script reports this as a scan that did not finish. Wait for the limit to clear, or run the scan from a CI runner with a cached `~/.m2` folder.
+- **Gitleaks scans current files only.** It runs with `--no-git`, so it does not look through git history.
 - **The script is named `security_scan.py`, not `security-scan.py`.** Python cannot import a name with a hyphen, and the tests import this file.

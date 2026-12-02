@@ -20,7 +20,8 @@ def gitleaks_scanner(target_path):
     result = subprocess.run(
         command,
         capture_output=True,
-        text=True
+        text=True,
+        timeout=300
     )
 
     if result.returncode != 0:
